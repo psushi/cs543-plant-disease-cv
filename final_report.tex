@@ -1,0 +1,292 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{parskip}
+\emergencystretch=2em
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+\begin{document}
+
+\begin{center}
+    {\Large\bfseries VLMs vs. Classical and Deep CV for Plant Disease Detection}\\[5pt]
+    {\normalsize CS 543 / ECE 549 Fall 2026: Final Project Report}\\[5pt]
+    {\small Susheendhar Vijay (\texttt{sv74@illinois.edu}) \quad and \quad Sandesh Poudel (\texttt{spoudel2@illinois.edu)}}\\[2pt]
+    {\small University of Illinois Urbana-Champaign \quad | \quad December 2026}
+\end{center}
+
+\vspace{4pt}
+\hrule
+\vspace{8pt}
+
+\section{Introduction}
+Plant diseases like apple scab, cedar apple rust, powdery mildew, and frog-eye leaf spot can wipe out large portions of an orchard harvest if not caught early \cite{thapa2020plant,thapa2021fgvc8}. Inspecting leaves by hand takes time and domain expertise, so automated image classification from phone or drone photos is a practical computer vision problem. Real orchard photos are not clean studio shots: they have changing sunlight, shadows, overlapping leaves in the background, and sometimes multiple diseases on the same leaf.
+
+In this project, we compare three different computer vision approaches on the \textbf{Kaggle Plant Pathology 2021 (FGVC8)} dataset \cite{thapa2021fgvc8}:
+\begin{enumerate}
+    \item \textbf{Classical Computer Vision:} Hand-crafted color, texture, and gradient features (HSV/LAB histograms, LBP, HOG) paired with Logistic Regression or a Random Forest.
+    \item \textbf{Pretrained Vision-Language Model (OpenCLIP):} Zero-shot classification using text prompts (comparing basic class names against visual symptom descriptions), plus a simple linear classifier trained on CLIP's frozen image features.
+    \item \textbf{Modern Deep Vision Models:} Pretrained ResNet-50 and ViT-Tiny used as frozen feature extractors, plus an end-to-end fine-tuned ViT-Tiny.
+\end{enumerate}
+
+Our goal is to see how these approaches stack up under the same train/validation split and Kaggle metric, how much prompt wording matters for zero-shot CLIP, and how many labeled images supervised models need before they beat a zero-shot VLM.
+
+\section{Dataset and Evaluation Metric}
+We use the Kaggle Plant Pathology 2021 dataset hosted on Hugging Face (\nolinkurl{timm/plant-pathology-2021}) \cite{timm_pp2021}. Every image is labeled with one or more of 6 classes: \texttt{complex}, \texttt{frog\_eye\_leaf\_spot}, \texttt{healthy}, \texttt{powdery\_mildew}, \texttt{rust}, and \texttt{scab}.
+
+To keep all experiments fast and reproducible on a laptop, we saved a fixed subset of \textbf{1,000 training images} and \textbf{400 validation images} (resized to a max side of 384 pixels). Figure~\ref{fig:samples} shows one example from each class, and Figure~\ref{fig:dist} shows the label counts. The classes are unbalanced: \texttt{scab} (297 train / 115 val) and \texttt{healthy} (259 / 101) are almost five times more common than \texttt{powdery\_mildew} (65 / 23). About 7\% of images have two or more labels at the same time (an average of 1.09 labels per validation image).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{results/sample_grid.png}
+\caption{Sample validation images from each of the six classes in Kaggle Plant Pathology 2021.}
+\label{fig:samples}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{results/class_distribution.png}
+\caption{Label counts across our 1,000-image training split and 400-image validation split.}
+\label{fig:dist}
+\end{figure}
+
+\textbf{How we evaluate models.} Each model outputs a probability for each of the 6 classes. We turn probabilities into binary predictions using per-class thresholds, and if no class crosses its threshold for an image, we pick the single highest-scoring class so every image gets at least one label (matching Kaggle's rules).
+
+Our main metric is the competition's \textbf{Mean F1-Score} (averaged per image across all $N$ validation images):
+\begin{equation}
+    \text{Mean F1} = \frac{1}{N} \sum_{i=1}^{N} \frac{2 \cdot \text{TP}_i}{2 \cdot \text{TP}_i + \text{FP}_i + \text{FN}_i}.
+\end{equation}
+We also report \textbf{Mean ROC-AUC} (which does not depend on thresholds and shows how well a model ranks images for each disease), \textbf{Exact Match} (fraction of images where the predicted label set matches the ground truth exactly), and total runtime. To avoid data leakage, all supervised thresholds are tuned only on training data using 5-fold cross-validation (or a 15\% internal split for fine-tuning), never on the 400 validation images.
+
+\section{Approach}
+
+\subsection{Classical Computer Vision}
+Many apple leaf diseases have strong color and texture clues: rust forms bright orange spots, powdery mildew looks white and dusty, scab forms dark blotches, and healthy leaves are solid green. We resize images to $192 \times 192$ and test two hand-crafted feature pipelines:
+
+\begin{itemize}
+    \item \textbf{Global Features (414 features):} 16-bin HSV and CIELAB color histograms, mean/std colors in the center of the image, an 18-bin Local Binary Pattern (LBP) texture histogram \cite{ojala2002lbp}, and a 288-dim HOG shape/gradient descriptor \cite{dalal2005hog}.
+    \item \textbf{Leaf-Segmented Features (420 features):} To try to ignore background soil, bark, and sky, we first separate green leaf pixels from the background using the Excess-Green (ExG) index \cite{woebbecke1995color}:
+    \begin{equation}
+        \text{ExG} = \frac{2G - R - B}{R + G + B + 10^{-6}}.
+    \end{equation}
+    Our segmentation pipeline runs in five steps:
+    \begin{enumerate}
+        \item Compute the ExG map and threshold it with Otsu's method.
+        \item Clean small noise specks using morphological opening and closing.
+        \item Fill interior holes in the mask so disease spots inside a leaf are not cut out.
+        \item Drop tiny background regions (smaller than 4\% of the image); if the final mask covers less than 12\% of the image, fall back to a centered oval mask.
+        \item Extract the HSV/LAB, LBP, and HOG features inside the mask, plus 6 simple color ratios (foreground share, orange rust, white mildew, dark scab, brown spot, and healthy green).
+    \end{enumerate}
+\end{itemize}
+
+Figure~\ref{fig:classical_stages} shows the intermediate stages of this segmentation pipeline on four validation leaves. We train two standard multi-label classifiers on these features: One-vs-Rest Logistic Regression and a 200-tree Random Forest.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.80\textwidth]{results/classical_stages.png}
+\caption{Intermediate steps of our classical ExG leaf segmentation. It isolates a leaf cleanly against bright sky (Row 1), but can lose bright diseased leaves when darker green leaves sit behind them (Rows 2 and 3).}
+\label{fig:classical_stages}
+\end{figure}
+
+\subsection{Vision-Language Model (OpenCLIP)}
+We use OpenCLIP \texttt{ViT-B-32} pretrained on LAION-2B \cite{radford2021clip,ilharco2021openclip}. For zero-shot classification, CLIP embeds each image and each class text prompt into a shared 512-dim vector space, computes cosine similarity, and turns those scores into class probabilities via softmax. To keep zero-shot evaluation strictly label-free, we use a fixed probability threshold of 0.28 across all classes (with top-1 fallback) without any validation tuning.
+
+We compare three OpenCLIP setups:
+\begin{enumerate}
+    \item \textbf{Zero-Shot (Generic Prompts):} Basic class names like ``a photo of an apple leaf with apple scab.''
+    \item \textbf{Zero-Shot (Domain Prompts):} Prompts describing what each disease actually looks like on a leaf (Table~\ref{tab:prompts}; each class averages two prompts).
+    \item \textbf{CLIP Linear Probe:} Freeze CLIP's image encoder and train our same Logistic Regression classifier on its 512-dim image features. This separates image quality from text-matching errors.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Examples of generic vs. visual-symptom prompts used for zero-shot OpenCLIP.}
+\label{tab:prompts}
+\vspace{4pt}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{2.8cm}p{4.8cm}p{7.0cm}}
+\toprule
+\textbf{Class} & \textbf{Generic Prompt} & \textbf{Domain-Symptom Prompt} \\
+\midrule
+\texttt{complex} & ``a photo of an apple leaf with complex plant disease'' & ``a severely damaged apple leaf showing multiple overlapping fungal diseases, spots, and necrosis'' \\
+\texttt{frog\_eye\_leaf\_spot} & ``a photo of an apple leaf with frog eye leaf spot'' & ``an apple leaf with small circular tan-brown necrotic frog-eye leaf spots bordered by dark purple rings'' \\
+\texttt{healthy} & ``a photo of a healthy apple leaf'' & ``a clean, vibrant healthy green apple tree leaf with smooth foliage and no disease spots or lesions'' \\
+\texttt{powdery\_mildew} & ``a photo of an apple leaf with powdery mildew'' & ``an apple leaf coated in white to pale gray powdery fungal mildew growth causing curled foliage'' \\
+\texttt{rust} & ``a photo of an apple leaf with cedar apple rust'' & ``an apple leaf covered in bright orange and yellow cedar apple rust spots and pustules'' \\
+\texttt{scab} & ``a photo of an apple leaf with apple scab'' & ``an apple leaf with dark olive-brown to black velvety blotches and irregular apple scab lesions'' \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Deep Vision Models (ResNet-50 and ViT-Tiny)}
+Using \texttt{timm} \cite{rw2019timm}, we compare three standard pretrained deep vision setups:
+\begin{enumerate}
+    \item \textbf{ResNet-50 Linear Probe:} Frozen ImageNet ResNet-50 features (2,048 dims) \cite{he2016resnet} + Logistic Regression.
+    \item \textbf{ViT-Tiny Linear Probe:} Frozen \texttt{vit\_tiny\_patch16\_224} features (192 dims) \cite{dosovitskiy2021vit} + Logistic Regression.
+    \item \textbf{Fine-Tuned ViT-Tiny:} Fine-tunes all 5.7M parameters of \texttt{vit\_tiny\_patch16\_224} for 8 epochs using AdamW ($\text{lr} = 1.5 \times 10^{-4}$), standard image augmentations (random crop, flips, color jitter), and class-weighted binary cross-entropy loss so rare diseases get more weight. We hold out 150 training images internally to pick the best epoch and tune thresholds.
+\end{enumerate}
+
+\section{Experiments and Results}
+
+All experiments ran locally on an Apple M1 Pro laptop (PyTorch MPS for deep models, CPU for classical CV and \texttt{scikit-learn}) using the exact same 1,000-train / 400-validation split (0 training images for zero-shot CLIP) and random seed 42.
+
+\subsection{Overall Comparison}
+Table~\ref{tab:main_results} and Figure~\ref{fig:overall} compare all nine models, and Figure~\ref{fig:heatmap} shows per-class F1 scores.
+
+\begin{table}[!hbp]
+\centering
+\caption{Validation results across all nine methods (1,000 train / 400 val). Best overall score is in \textbf{bold}.}
+\label{tab:main_results}
+\vspace{4pt}
+\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{Mean F1 (Kaggle)} & \textbf{ROC-AUC} & \textbf{Exact Match} & \textbf{Time (s)} \\
+\midrule
+Classical CV (Global + LR) & 0.4826 & 0.7804 & 0.2125 & 20.0 \\
+Classical CV (ExG Seg + LR) & 0.5010 & 0.7591 & 0.1650 & 41.0 \\
+Classical CV (ExG Seg + RF) & 0.5828 & 0.8134 & 0.3200 & 11.0 \\
+\midrule
+Zero-Shot CLIP (Generic Prompts) & 0.4050 & 0.7577 & 0.3150 & 108.7 \\
+Zero-Shot CLIP (Domain Prompts) & 0.5079 & 0.8219 & 0.3750 & 108.2 \\
+CLIP ViT-B/32 (Linear Probe) & 0.7449 & 0.9319 & 0.6200 & 114.9 \\
+\midrule
+ResNet-50 (Linear Probe) & 0.6805 & 0.8851 & 0.5175 & 35.0 \\
+ViT-Tiny/16 (Linear Probe) & 0.7668 & 0.9275 & 0.5575 & 7.8 \\
+ViT-Tiny/16 (Fine-Tuned, 8 ep.) & \textbf{0.8799} & \textbf{0.9730} & \textbf{0.7825} & 71.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Key findings:}
+\begin{itemize}
+    \item \textbf{Fine-tuned ViT-Tiny is the clear winner:} In just 71 seconds on a laptop, fine-tuning ViT-Tiny reaches \textbf{0.8799 Mean F1} and \textbf{0.9730 ROC-AUC}, getting 78.3\% of validation images completely right.
+    \item \textbf{Describing symptoms helps zero-shot CLIP a lot:} Switching from plain disease names to symptom descriptions boosts zero-shot Mean F1 by \textbf{+10.3 points} (0.4050 to 0.5079) and ROC-AUC from 0.7577 to 0.8219. On \texttt{rust}, zero-shot CLIP reaches 0.97 ROC-AUC with zero training images.
+    \item \textbf{CLIP's visual features are much stronger than its zero-shot score suggests:} Training a simple linear classifier on frozen CLIP features jumps Mean F1 from 0.5079 to \textbf{0.7449} (and 0.9319 ROC-AUC), beating frozen ResNet-50 (0.6805) and nearly matching frozen ViT-Tiny (0.7668).
+    \item \textbf{Classical CV + Random Forest is a solid CPU baseline:} Switching from Logistic Regression to a Random Forest raises classical CV to \textbf{0.5828 Mean F1} (0.8134 ROC-AUC) in 11 seconds on CPU, doing best on strong color/texture classes like \texttt{healthy} (0.65 F1) and \texttt{powdery\_mildew} (0.62 F1).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.80\textwidth]{results/comparison_overall.png}
+\caption{Validation Kaggle Mean F1 and Mean ROC-AUC across all nine models.}
+\label{fig:overall}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.80\textwidth]{results/per_class_f1.png}
+\caption{Per-class F1 scores for every model across all six leaf categories.}
+\label{fig:heatmap}
+\end{figure}
+
+\subsection{How Many Labeled Images Do Supervised Models Need?}
+Because getting agricultural experts to label photos is expensive, we also trained the four fixed-feature probes on smaller training sets of 30, 60, 120, 250, 500, and 1,000 images (averaged over 3 random splits for sizes under 1,000). Figure~\ref{fig:efficiency} shows how each method scales.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.76\textwidth]{results/sample_efficiency.png}
+\caption{Validation Mean F1 vs. number of labeled training images (log scale, averaged over 3 random splits).}
+\label{fig:efficiency}
+\end{figure}
+
+Two clear patterns stand out:
+\begin{enumerate}
+    \item \textbf{Zero-shot CLIP wins when labels are scarce:} With zero training data, Zero-Shot CLIP with domain prompts (0.508) beats Classical CV (LR) even at 1,000 labels (0.501), and beats ResNet-50 until roughly 85 labeled images.
+    \item \textbf{CLIP Linear Probe is the best low-data model:} Between 30 and 250 labels, a linear probe on CLIP beats ViT-Tiny at every step (for example, 0.625 vs. 0.586 at 60 labels). ViT-Tiny only pulls ahead once you reach 500 or more labels.
+\end{enumerate}
+
+\section{Discussion, Failure Cases, and Conclusions}
+
+\subsection{Visual Failure Cases}
+Figure~\ref{fig:failures} compares ground-truth labels against predictions from Classical CV, Zero-Shot CLIP (Domain), and Fine-Tuned ViT-Tiny on six validation photos.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{results/failure_cases.png}
+\caption{Predictions from Classical CV, Zero-Shot CLIP (Domain), and Fine-Tuned ViT-Tiny on six validation images.}
+\label{fig:failures}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Leaves with multiple diseases (Val \#14):} This leaf has \texttt{complex}, \texttt{frog\_eye}, and \texttt{scab}. Fine-tuned ViT predicts only \texttt{complex} (a common shortcut when a leaf looks heavily damaged), while Zero-Shot CLIP catches two of the three and Classical CV catches all three.
+    \item \textbf{Small spots on wet leaves (Val \#0):} Only Fine-Tuned ViT detects the faint dark \texttt{scab} spots on a rain-covered leaf. Shiny water droplets throw off Classical CV, and Zero-Shot CLIP misses the tiny marks.
+    \item \textbf{Clear textbook symptoms (Val \#5 and Val \#6):} When the circular purple-ringed \texttt{frog\_eye} spots match the prompt cleanly, Zero-Shot CLIP gets both images exactly right with zero training data, while Classical CV gets distracted by background tree bark on Val \#6.
+    \item \textbf{Hard cases for everyone (Val \#2 and Val \#3):} On Val \#2, models disagree on whether mixed spots should be labeled \texttt{complex} or individual diseases. On Val \#3, the early \texttt{scab} spots are so small that resizing to 224--384 px washes them out, causing both CLIP and ViT to call the leaf \texttt{healthy}.
+\end{itemize}
+
+\subsection{What Did Not Work (Two Surprises)}
+\begin{enumerate}
+    \item \textbf{ExG leaf segmentation lowered linear ROC-AUC (0.7804 $\to$ 0.7591).} Looking at Figure~\ref{fig:classical_stages} explains why: in an orchard, the background is also full of green leaves. When a bright foreground leaf is covered in white powdery mildew (Row 3) or orange rust (Row 2), it looks \emph{less green} than the shaded leaves behind it, so Otsu thresholding masks out the foreground leaf by mistake. Switching to a Random Forest (0.5828 F1, 0.8134 AUC) handled these noisy masks much better than Logistic Regression.
+    \item \textbf{Symptom prompts dropped Zero-Shot CLIP's \texttt{scab} F1 from 0.10 to 0.02.} Even though domain prompts boosted overall F1 by +10.3 points, \texttt{scab} F1 fell sharply (Figure~\ref{fig:heatmap}). Yet \texttt{scab}'s ROC-AUC actually went \emph{up} from 0.48 to 0.61. The issue was softmax bias across prompts: longer descriptions for \texttt{complex} and \texttt{frog\_eye} got slightly higher average similarity scores across all images, pushing \texttt{scab} probabilities below our fixed 0.28 threshold. When we trained a linear probe on the exact same CLIP features, \texttt{scab} F1 immediately jumped to 0.67.
+\end{enumerate}
+
+\subsection{Conclusions}
+Our results show that the best approach depends mainly on how much labeled data and compute you have:
+\begin{itemize}
+    \item \textbf{0 labeled images:} Use \textbf{Zero-Shot CLIP with visual symptom prompts} instead of plain class names (and normalize per-class scores if using multi-label thresholds).
+    \item \textbf{30 to 250 labeled images:} Train a \textbf{linear probe on frozen CLIP features}, which outperforms both ResNet-50 and ViT-Tiny in the low-data regime.
+    \item \textbf{500+ labeled images:} \textbf{Fine-tune a small Vision Transformer} (\texttt{vit\_tiny\_patch16\_224}), which hits 0.880 Mean F1 and 0.973 ROC-AUC in about one minute on a laptop.
+    \item \textbf{CPU-only environments:} \textbf{Classical color/texture/HOG features + Random Forest} still deliver 0.583 Mean F1 (0.813 ROC-AUC) with no deep learning required.
+\end{itemize}
+
+\textbf{Limitations.} We used a 1,000-image subset resized to 384 px instead of the full 4K Kaggle dataset, which hurts detection of tiny early-stage lesions. Future work could train on higher-resolution crops, add simple per-class score centering to zero-shot CLIP, and evaluate newer generative VLMs on the same split.
+
+\section{Statement of Individual Contribution}
+\begin{itemize}
+    \item \textbf{Susheendhar Vijay (\texttt{sv74}):} Implemented the Python code (\texttt{src/} modules for dataset loading, evaluation metrics, classical CV segmentation, OpenCLIP, ResNet-50, and ViT-Tiny), ran all experiments and plotting scripts, and wrote the quantitative analysis and report draft.
+    \item \textbf{Sandesh Poudel (\texttt{spoudel2}):} Provided agricultural domain input on dataset and class selection, helped design the disease color cues and visual symptom prompts for zero-shot CLIP, and helped review failure cases and edit the final report.
+\end{itemize}
+
+\newpage
+\begin{thebibliography}{99}
+
+\bibitem{thapa2020plant}
+R.~Thapa, K.~Zhang, N.~Snavely, S.~Belongie, and A.~Khan, ``The Plant Pathology Challenge 2020 data set to classify foliar disease of apples,'' \emph{Applications in Plant Sciences}, 8(9):e11390, 2020.
+
+\bibitem{thapa2021fgvc8}
+R.~Thapa, N.~Snavely, S.~Belongie, and A.~Khan, ``Plant Pathology 2021 - FGVC8 Kaggle Competition,'' 2021. \url{https://www.kaggle.com/competitions/plant-pathology-2021-fgvc8}.
+
+\bibitem{timm_pp2021}
+R.~Wightman, ``timm/plant-pathology-2021 Dataset,'' Hugging Face, 2024. \url{https://huggingface.co/datasets/timm/plant-pathology-2021}.
+
+\bibitem{dosovitskiy2021vit}
+A.~Dosovitskiy et~al., ``An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale,'' \emph{ICLR}, 2021.
+
+\bibitem{radford2021clip}
+A.~Radford et~al., ``Learning Transferable Visual Models From Natural Language Supervision,'' \emph{ICML}, 2021.
+
+\bibitem{ilharco2021openclip}
+G.~Ilharco et~al., ``OpenCLIP,'' GitHub, 2021. \url{https://github.com/mlfoundations/open_clip}.
+
+\bibitem{he2016resnet}
+K.~He, X.~Zhang, S.~Ren, and J.~Sun, ``Deep Residual Learning for Image Recognition,'' \emph{CVPR}, 2016.
+
+\bibitem{woebbecke1995color}
+D.~M.~Woebbecke et~al., ``Color indices for weed identification under various soil, residue, and lighting conditions,'' \emph{Transactions of the ASAE}, 38(1):259--269, 1995.
+
+\bibitem{ojala2002lbp}
+T.~Ojala, M.~Pietikainen, and T.~Maenpaa, ``Multiresolution gray-scale and rotation invariant texture classification with local binary patterns,'' \emph{IEEE TPAMI}, 24(7):971--987, 2002.
+
+\bibitem{dalal2005hog}
+N.~Dalal and B.~Triggs, ``Histograms of oriented gradients for human detection,'' \emph{CVPR}, 2005.
+
+\bibitem{rw2019timm}
+R.~Wightman, ``PyTorch Image Models (timm),'' GitHub, 2019. \url{https://github.com/huggingface/pytorch-image-models}.
+
+\end{thebibliography}
+
+\end{document}

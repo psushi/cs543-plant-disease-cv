@@ -1,0 +1,104 @@
+{
+  "dataset": "timm/plant-pathology-2021 (Kaggle Plant Pathology 2021 - FGVC8)",
+  "train_samples": 300,
+  "val_samples": 150,
+  "class_names": [
+    "complex",
+    "frog_eye_leaf_spot",
+    "healthy",
+    "powdery_mildew",
+    "rust",
+    "scab"
+  ],
+  "train_class_counts": {
+    "complex": 36,
+    "frog_eye_leaf_spot": 65,
+    "healthy": 86,
+    "powdery_mildew": 22,
+    "rust": 31,
+    "scab": 98
+  },
+  "val_class_counts": {
+    "complex": 15,
+    "frog_eye_leaf_spot": 40,
+    "healthy": 40,
+    "powdery_mildew": 7,
+    "rust": 17,
+    "scab": 46
+  },
+  "val_multilabel_fraction": 0.08,
+  "results": {
+    "classical_cv": {
+      "mean_f1_samples": 0.4091,
+      "micro_f1": 0.4186,
+      "macro_f1": 0.3723,
+      "mean_roc_auc": 0.7,
+      "exact_match": 0.16,
+      "per_class_f1": {
+        "complex": 0.4103,
+        "frog_eye_leaf_spot": 0.4272,
+        "healthy": 0.495,
+        "powdery_mildew": 0.2667,
+        "rust": 0.1778,
+        "scab": 0.4567
+      },
+      "per_class_auc": {
+        "complex": 0.723,
+        "frog_eye_leaf_spot": 0.6693,
+        "healthy": 0.7025,
+        "powdery_mildew": 0.8801,
+        "rust": 0.6214,
+        "scab": 0.6037
+      },
+      "avg_pred_labels_per_image": 1.767,
+      "avg_true_labels_per_image": 1.1,
+      "feature_dim": 414,
+      "thresholds": [
+        0.425,
+        0.15,
+        0.3,
+        0.475,
+        0.35,
+        0.25
+      ],
+      "runtime_sec": 6.59
+    },
+    "vit_linear_probe": {
+      "mean_f1_samples": 0.7356,
+      "micro_f1": 0.7106,
+      "macro_f1": 0.6809,
+      "mean_roc_auc": 0.9195,
+      "exact_match": 0.5867,
+      "per_class_f1": {
+        "complex": 0.4583,
+        "frog_eye_leaf_spot": 0.7013,
+        "healthy": 0.8974,
+        "powdery_mildew": 0.5,
+        "rust": 0.8235,
+        "scab": 0.7045
+      },
+      "per_class_auc": {
+        "complex": 0.8884,
+        "frog_eye_leaf_spot": 0.8739,
+        "healthy": 0.9659,
+        "powdery_mildew": 0.952,
+        "rust": 0.9743,
+        "scab": 0.8625
+      },
+      "avg_pred_labels_per_image": 1.227,
+      "avg_true_labels_per_image": 1.1,
+      "model_name": "vit_tiny_patch16_224",
+      "device": "mps",
+      "feature_dim": 192,
+      "thresholds": [
+        0.4,
+        0.625,
+        0.625,
+        0.45,
+        0.825,
+        0.75
+      ],
+      "runtime_sec": 20.34
+    }
+  }
+}

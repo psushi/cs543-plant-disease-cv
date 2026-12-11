@@ -1,0 +1,605 @@
+{
+  "dataset": "timm/plant-pathology-2021 (Kaggle Plant Pathology 2021 - FGVC8)",
+  "train_samples": 1000,
+  "val_samples": 400,
+  "class_names": [
+    "complex",
+    "frog_eye_leaf_spot",
+    "healthy",
+    "powdery_mildew",
+    "rust",
+    "scab"
+  ],
+  "train_class_counts": {
+    "complex": 125,
+    "frog_eye_leaf_spot": 228,
+    "healthy": 259,
+    "powdery_mildew": 65,
+    "rust": 120,
+    "scab": 297
+  },
+  "val_class_counts": {
+    "complex": 47,
+    "frog_eye_leaf_spot": 101,
+    "healthy": 101,
+    "powdery_mildew": 23,
+    "rust": 48,
+    "scab": 115
+  },
+  "train_multilabel_fraction": 0.079,
+  "val_multilabel_fraction": 0.07,
+  "results": {
+    "classical_global_lr": {
+      "mean_f1_samples": 0.4826,
+      "micro_f1": 0.4828,
+      "macro_f1": 0.472,
+      "mean_roc_auc": 0.7804,
+      "exact_match": 0.2125,
+      "per_class_f1": {
+        "complex": 0.4328,
+        "frog_eye_leaf_spot": 0.4371,
+        "healthy": 0.5944,
+        "powdery_mildew": 0.4068,
+        "rust": 0.4842,
+        "scab": 0.4769
+      },
+      "per_class_auc": {
+        "complex": 0.8068,
+        "frog_eye_leaf_spot": 0.693,
+        "healthy": 0.8083,
+        "powdery_mildew": 0.875,
+        "rust": 0.8012,
+        "scab": 0.698
+      },
+      "avg_pred_labels_per_image": 1.74,
+      "avg_true_labels_per_image": 1.087,
+      "feature_dim": 414,
+      "thresholds": [
+        0.425,
+        0.15,
+        0.45,
+        0.525,
+        0.775,
+        0.475
+      ],
+      "segmented": false,
+      "classifier": "logreg",
+      "runtime_sec": 20.0
+    },
+    "classical_seg_lr": {
+      "mean_f1_samples": 0.501,
+      "micro_f1": 0.4914,
+      "macro_f1": 0.4819,
+      "mean_roc_auc": 0.7591,
+      "exact_match": 0.165,
+      "per_class_f1": {
+        "complex": 0.4154,
+        "frog_eye_leaf_spot": 0.4406,
+        "healthy": 0.5959,
+        "powdery_mildew": 0.4681,
+        "rust": 0.4539,
+        "scab": 0.5174
+      },
+      "per_class_auc": {
+        "complex": 0.7669,
+        "frog_eye_leaf_spot": 0.6503,
+        "healthy": 0.8088,
+        "powdery_mildew": 0.85,
+        "rust": 0.8042,
+        "scab": 0.6746
+      },
+      "avg_pred_labels_per_image": 1.975,
+      "avg_true_labels_per_image": 1.087,
+      "feature_dim": 420,
+      "thresholds": [
+        0.475,
+        0.15,
+        0.45,
+        0.825,
+        0.45,
+        0.275
+      ],
+      "segmented": true,
+      "classifier": "logreg",
+      "runtime_sec": 40.97
+    },
+    "classical_seg_rf": {
+      "mean_f1_samples": 0.5828,
+      "micro_f1": 0.5632,
+      "macro_f1": 0.5642,
+      "mean_roc_auc": 0.8134,
+      "exact_match": 0.32,
+      "per_class_f1": {
+        "complex": 0.4746,
+        "frog_eye_leaf_spot": 0.5272,
+        "healthy": 0.6513,
+        "powdery_mildew": 0.6222,
+        "rust": 0.5714,
+        "scab": 0.5382
+      },
+      "per_class_auc": {
+        "complex": 0.7996,
+        "frog_eye_leaf_spot": 0.7689,
+        "healthy": 0.8585,
+        "powdery_mildew": 0.9153,
+        "rust": 0.836,
+        "scab": 0.702
+      },
+      "avg_pred_labels_per_image": 1.603,
+      "avg_true_labels_per_image": 1.087,
+      "feature_dim": 420,
+      "thresholds": [
+        0.225,
+        0.25,
+        0.25,
+        0.3,
+        0.2,
+        0.275
+      ],
+      "segmented": true,
+      "classifier": "rf",
+      "runtime_sec": 11.02
+    },
+    "vlm_clip_generic": {
+      "mean_f1_samples": 0.405,
+      "micro_f1": 0.3991,
+      "macro_f1": 0.3636,
+      "mean_roc_auc": 0.7577,
+      "exact_match": 0.315,
+      "per_class_f1": {
+        "complex": 0.302,
+        "frog_eye_leaf_spot": 0.4098,
+        "healthy": 0.7596,
+        "powdery_mildew": 0.3797,
+        "rust": 0.2295,
+        "scab": 0.1007
+      },
+      "per_class_auc": {
+        "complex": 0.6792,
+        "frog_eye_leaf_spot": 0.7372,
+        "healthy": 0.9446,
+        "powdery_mildew": 0.8291,
+        "rust": 0.8779,
+        "scab": 0.4785
+      },
+      "avg_pred_labels_per_image": 1.255,
+      "avg_true_labels_per_image": 1.087,
+      "model_name": "OpenCLIP ViT-B-32 (laion2b_s34b_b79k)",
+      "prompt_style": "vlm_clip_generic",
+      "device": "mps",
+      "zero_shot_threshold": 0.28,
+      "runtime_sec": 108.74
+    },
+    "vlm_clip_domain": {
+      "mean_f1_samples": 0.5079,
+      "micro_f1": 0.5021,
+      "macro_f1": 0.4502,
+      "mean_roc_auc": 0.8219,
+      "exact_match": 0.375,
+      "per_class_f1": {
+        "complex": 0.3484,
+        "frog_eye_leaf_spot": 0.6048,
+        "healthy": 0.6982,
+        "powdery_mildew": 0.4412,
+        "rust": 0.5915,
+        "scab": 0.0168
+      },
+      "per_class_auc": {
+        "complex": 0.7551,
+        "frog_eye_leaf_spot": 0.8301,
+        "healthy": 0.912,
+        "powdery_mildew": 0.854,
+        "rust": 0.9688,
+        "scab": 0.6114
+      },
+      "avg_pred_labels_per_image": 1.252,
+      "avg_true_labels_per_image": 1.087,
+      "model_name": "OpenCLIP ViT-B-32 (laion2b_s34b_b79k)",
+      "prompt_style": "vlm_clip_domain",
+      "device": "mps",
+      "zero_shot_threshold": 0.28,
+      "runtime_sec": 108.23
+    },
+    "vlm_clip_probe": {
+      "mean_f1_samples": 0.7449,
+      "micro_f1": 0.7197,
+      "macro_f1": 0.7137,
+      "mean_roc_auc": 0.9319,
+      "exact_match": 0.62,
+      "per_class_f1": {
+        "complex": 0.495,
+        "frog_eye_leaf_spot": 0.6809,
+        "healthy": 0.89,
+        "powdery_mildew": 0.7547,
+        "rust": 0.7879,
+        "scab": 0.6739
+      },
+      "per_class_auc": {
+        "complex": 0.9055,
+        "frog_eye_leaf_spot": 0.8918,
+        "healthy": 0.9821,
+        "powdery_mildew": 0.9826,
+        "rust": 0.9764,
+        "scab": 0.8532
+      },
+      "avg_pred_labels_per_image": 1.205,
+      "avg_true_labels_per_image": 1.087,
+      "feature_dim": 512,
+      "thresholds": [
+        0.65,
+        0.75,
+        0.7,
+        0.3,
+        0.7,
+        0.35
+      ],
+      "model_name": "OpenCLIP ViT-B-32 Linear Probe",
+      "device": "mps",
+      "runtime_sec": 114.89
+    },
+    "resnet50_probe": {
+      "mean_f1_samples": 0.6805,
+      "micro_f1": 0.6583,
+      "macro_f1": 0.6578,
+      "mean_roc_auc": 0.8851,
+      "exact_match": 0.5175,
+      "per_class_f1": {
+        "complex": 0.374,
+        "frog_eye_leaf_spot": 0.6728,
+        "healthy": 0.8208,
+        "powdery_mildew": 0.7547,
+        "rust": 0.7216,
+        "scab": 0.6032
+      },
+      "per_class_auc": {
+        "complex": 0.8109,
+        "frog_eye_leaf_spot": 0.8529,
+        "healthy": 0.9449,
+        "powdery_mildew": 0.9679,
+        "rust": 0.9595,
+        "scab": 0.7748
+      },
+      "avg_pred_labels_per_image": 1.298,
+      "avg_true_labels_per_image": 1.087,
+      "feature_dim": 2048,
+      "thresholds": [
+        0.2,
+        0.3,
+        0.4,
+        0.25,
+        0.5,
+        0.475
+      ],
+      "model_name": "resnet50",
+      "device": "mps",
+      "runtime_sec": 34.95
+    },
+    "vit_tiny_probe": {
+      "mean_f1_samples": 0.7668,
+      "micro_f1": 0.7357,
+      "macro_f1": 0.7359,
+      "mean_roc_auc": 0.9275,
+      "exact_match": 0.5575,
+      "per_class_f1": {
+        "complex": 0.6,
+        "frog_eye_leaf_spot": 0.6986,
+        "healthy": 0.8835,
+        "powdery_mildew": 0.72,
+        "rust": 0.8211,
+        "scab": 0.6923
+      },
+      "per_class_auc": {
+        "complex": 0.9078,
+        "frog_eye_leaf_spot": 0.8895,
+        "healthy": 0.9697,
+        "powdery_mildew": 0.9433,
+        "rust": 0.9691,
+        "scab": 0.8857
+      },
+      "avg_pred_labels_per_image": 1.353,
+      "avg_true_labels_per_image": 1.087,
+      "feature_dim": 192,
+      "thresholds": [
+        0.375,
+        0.55,
+        0.675,
+        0.8,
+        0.775,
+        0.325
+      ],
+      "model_name": "vit_tiny_patch16_224",
+      "device": "mps",
+      "runtime_sec": 7.78
+    },
+    "vit_tiny_finetuned": {
+      "mean_f1_samples": 0.8799,
+      "micro_f1": 0.8527,
+      "macro_f1": 0.8496,
+      "mean_roc_auc": 0.973,
+      "exact_match": 0.7825,
+      "per_class_f1": {
+        "complex": 0.6729,
+        "frog_eye_leaf_spot": 0.8131,
+        "healthy": 0.9346,
+        "powdery_mildew": 0.8837,
+        "rust": 0.94,
+        "scab": 0.8532
+      },
+      "per_class_auc": {
+        "complex": 0.9378,
+        "frog_eye_leaf_spot": 0.9625,
+        "healthy": 0.9965,
+        "powdery_mildew": 0.9955,
+        "rust": 0.9945,
+        "scab": 0.9515
+      },
+      "avg_pred_labels_per_image": 1.153,
+      "avg_true_labels_per_image": 1.087,
+      "model_name": "vit_tiny_patch16_224 (end-to-end fine-tuned, 8 epochs)",
+      "device": "mps",
+      "thresholds": [
+        0.325,
+        0.2,
+        0.2,
+        0.65,
+        0.275,
+        0.675
+      ],
+      "runtime_sec": 71.37
+    }
+  },
+  "finetune_history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.5001,
+      "dev_mean_f1": 0.7576,
+      "dev_auc": 0.9497
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.271,
+      "dev_mean_f1": 0.8493,
+      "dev_auc": 0.9715
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.1962,
+      "dev_mean_f1": 0.8376,
+      "dev_auc": 0.9693
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.1632,
+      "dev_mean_f1": 0.8447,
+      "dev_auc": 0.9719
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.1269,
+      "dev_mean_f1": 0.8987,
+      "dev_auc": 0.9786
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.0922,
+      "dev_mean_f1": 0.8751,
+      "dev_auc": 0.9772
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.0653,
+      "dev_mean_f1": 0.8811,
+      "dev_auc": 0.9772
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.0718,
+      "dev_mean_f1": 0.8867,
+      "dev_auc": 0.9788
+    }
+  ],
+  "sample_efficiency": {
+    "classical_seg_lr": {
+      "30": {
+        "mean_f1": 0.3184,
+        "std_f1": 0.0324,
+        "mean_auc": 0.5867,
+        "std_auc": 0.0288
+      },
+      "60": {
+        "mean_f1": 0.3182,
+        "std_f1": 0.0082,
+        "mean_auc": 0.617,
+        "std_auc": 0.009
+      },
+      "120": {
+        "mean_f1": 0.3917,
+        "std_f1": 0.0328,
+        "mean_auc": 0.6813,
+        "std_auc": 0.0175
+      },
+      "250": {
+        "mean_f1": 0.4242,
+        "std_f1": 0.0206,
+        "mean_auc": 0.7105,
+        "std_auc": 0.0092
+      },
+      "500": {
+        "mean_f1": 0.4592,
+        "std_f1": 0.0057,
+        "mean_auc": 0.7294,
+        "std_auc": 0.0044
+      },
+      "1000": {
+        "mean_f1": 0.501,
+        "std_f1": 0.0,
+        "mean_auc": 0.7591,
+        "std_auc": 0.0
+      }
+    },
+    "vlm_clip_probe": {
+      "30": {
+        "mean_f1": 0.5397,
+        "std_f1": 0.028,
+        "mean_auc": 0.8302,
+        "std_auc": 0.0206
+      },
+      "60": {
+        "mean_f1": 0.6247,
+        "std_f1": 0.0334,
+        "mean_auc": 0.8624,
+        "std_auc": 0.0101
+      },
+      "120": {
+        "mean_f1": 0.6841,
+        "std_f1": 0.024,
+        "mean_auc": 0.8934,
+        "std_auc": 0.0099
+      },
+      "250": {
+        "mean_f1": 0.7218,
+        "std_f1": 0.0165,
+        "mean_auc": 0.9141,
+        "std_auc": 0.003
+      },
+      "500": {
+        "mean_f1": 0.7264,
+        "std_f1": 0.0058,
+        "mean_auc": 0.916,
+        "std_auc": 0.0028
+      },
+      "1000": {
+        "mean_f1": 0.7449,
+        "std_f1": 0.0,
+        "mean_auc": 0.9319,
+        "std_auc": 0.0
+      }
+    },
+    "resnet50_probe": {
+      "30": {
+        "mean_f1": 0.375,
+        "std_f1": 0.0064,
+        "mean_auc": 0.653,
+        "std_auc": 0.0164
+      },
+      "60": {
+        "mean_f1": 0.472,
+        "std_f1": 0.0171,
+        "mean_auc": 0.7176,
+        "std_auc": 0.0332
+      },
+      "120": {
+        "mean_f1": 0.5516,
+        "std_f1": 0.013,
+        "mean_auc": 0.7992,
+        "std_auc": 0.0128
+      },
+      "250": {
+        "mean_f1": 0.6131,
+        "std_f1": 0.0063,
+        "mean_auc": 0.8263,
+        "std_auc": 0.0095
+      },
+      "500": {
+        "mean_f1": 0.633,
+        "std_f1": 0.0049,
+        "mean_auc": 0.8514,
+        "std_auc": 0.0026
+      },
+      "1000": {
+        "mean_f1": 0.6805,
+        "std_f1": 0.0,
+        "mean_auc": 0.8851,
+        "std_auc": 0.0
+      }
+    },
+    "vit_tiny_probe": {
+      "30": {
+        "mean_f1": 0.5174,
+        "std_f1": 0.0353,
+        "mean_auc": 0.8137,
+        "std_auc": 0.0146
+      },
+      "60": {
+        "mean_f1": 0.5864,
+        "std_f1": 0.0162,
+        "mean_auc": 0.854,
+        "std_auc": 0.014
+      },
+      "120": {
+        "mean_f1": 0.6586,
+        "std_f1": 0.0139,
+        "mean_auc": 0.8883,
+        "std_auc": 0.0133
+      },
+      "250": {
+        "mean_f1": 0.7041,
+        "std_f1": 0.0134,
+        "mean_auc": 0.9056,
+        "std_auc": 0.0024
+      },
+      "500": {
+        "mean_f1": 0.7347,
+        "std_f1": 0.0039,
+        "mean_auc": 0.9144,
+        "std_auc": 0.0097
+      },
+      "1000": {
+        "mean_f1": 0.7668,
+        "std_f1": 0.0,
+        "mean_auc": 0.9275,
+        "std_auc": 0.0
+      }
+    }
+  },
+  "failure_cases": [
+    {
+      "case": "Multi-label miss",
+      "val_idx": 14,
+      "gt": "complex, frog_eye, scab",
+      "classical_seg_lr": "complex, frog_eye, scab",
+      "vlm_clip_domain": "complex, frog_eye",
+      "vit_tiny_finetuned": "complex"
+    },
+    {
+      "case": "ViT wins (subtle lesion)",
+      "val_idx": 0,
+      "gt": "scab",
+      "classical_seg_lr": "frog_eye",
+      "vlm_clip_domain": "complex",
+      "vit_tiny_finetuned": "scab"
+    },
+    {
+      "case": "Zero-shot VLM wins",
+      "val_idx": 6,
+      "gt": "frog_eye",
+      "classical_seg_lr": "frog_eye, scab",
+      "vlm_clip_domain": "frog_eye",
+      "vit_tiny_finetuned": "frog_eye"
+    },
+    {
+      "case": "Classical CV succeeds",
+      "val_idx": 5,
+      "gt": "frog_eye",
+      "classical_seg_lr": "frog_eye",
+      "vlm_clip_domain": "frog_eye",
+      "vit_tiny_finetuned": "frog_eye"
+    },
+    {
+      "case": "Ambiguous complex leaf",
+      "val_idx": 2,
+      "gt": "complex",
+      "classical_seg_lr": "frog_eye, rust",
+      "vlm_clip_domain": "frog_eye",
+      "vit_tiny_finetuned": "complex, frog_eye"
+    },
+    {
+      "case": "Fine-grained confusion",
+      "val_idx": 3,
+      "gt": "scab",
+      "classical_seg_lr": "frog_eye, healthy, scab",
+      "vlm_clip_domain": "healthy",
+      "vit_tiny_finetuned": "healthy"
+    }
+  ]
+}

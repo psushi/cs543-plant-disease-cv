@@ -1,0 +1,75 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{parskip}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue
+}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE\bfseries Vision-Language Models vs. Traditional Computer Vision\\[2pt] for Agricultural Image Analysis}\\[6pt]
+    {\large CS 543 / ECE 549 Fall 2026: Project Progress Report}\\[6pt]
+    {\normalsize Group Members: \texttt{<Your Name> (<netid>@illinois.edu)}, \texttt{<Teammate Name> (<netid>@illinois.edu)}}\\[2pt]
+    {\small Date: November 30, 2026}
+\end{center}
+
+\vspace{4pt}
+\hrule
+\vspace{8pt}
+
+\section{What We Have Done to Date}
+We selected a Kaggle agricultural computer vision benchmark, Plant Pathology 2021 (FGVC8), which is a multi-label apple leaf disease classification task across six categories (\texttt{healthy}, \texttt{scab}, \texttt{rust}, \texttt{frog\_eye\_leaf\_spot}, \texttt{powdery\_mildew}, and \texttt{complex}) evaluated by Mean F1-Score. We set up a reproducible Python codebase and unified evaluation harness, cached an initial prototype subset (300 training and 150 validation images, with 8.0\% multi-label co-occurrence) from \texttt{timm/plant-pathology-2021}, and validated our end-to-end pipeline with a pretrained Vision Transformer (\texttt{vit\_tiny\_patch16\_224}) linear-probe baseline.
+
+As summarized in Table~\ref{tab:vit_results}, this initial ViT baseline achieved \textbf{0.7356 Mean F1 (samples)}, \textbf{0.7106 Micro F1}, \textbf{0.6809 Macro F1}, and \textbf{0.9195 Mean ROC-AUC}. Performance is already strong on \texttt{healthy} (0.90 F1) and \texttt{rust} (0.82 F1), while \texttt{complex} (0.46 F1) and rare \texttt{powdery\_mildew} (0.50 F1) remain the hardest categories.
+
+\textbf{Goals:} Our minimum goal is a clean quantitative comparison and error analysis across classical computer vision, modern vision models, and vision-language models (VLMs) on this agricultural benchmark. Our maximum goal is to investigate prompting and agricultural domain-knowledge effects and explore additional models or tasks if time permits.
+
+\begin{table}[h!]
+\centering
+\caption{Preliminary validation performance of the \texttt{vit\_tiny\_patch16\_224} linear-probe baseline on the 300-train / 150-validation prototype subset of Kaggle Plant Pathology 2021 (FGVC8).}
+\label{tab:vit_results}
+\vspace{4pt}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Category} & \textbf{Val Support} & \textbf{F1 Score} & \textbf{ROC-AUC} \\
+\midrule
+\texttt{healthy} & 40 & 0.8974 & 0.9659 \\
+\texttt{rust} & 17 & 0.8235 & 0.9743 \\
+\texttt{scab} & 46 & 0.7045 & 0.8625 \\
+\texttt{frog\_eye\_leaf\_spot} & 40 & 0.7013 & 0.8739 \\
+\texttt{powdery\_mildew} & 7 & 0.5000 & 0.9520 \\
+\texttt{complex} & 15 & 0.4583 & 0.8884 \\
+\midrule
+\textbf{Overall (Mean / Micro / Macro F1)} & \textbf{150} & \textbf{0.7356 / 0.7106 / 0.6809} & \textbf{0.9195} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{How We Did It}
+We built a lightweight Python pipeline using PyTorch, \texttt{timm}, and \texttt{scikit-learn} that streams labeled orchard leaf images from Hugging Face (\texttt{timm/plant-pathology-2021}), caches resized local copies with a deterministic manifest, and computes Kaggle multi-label F1 and ROC-AUC metrics. For our initial baseline, we extracted 192-dimensional frozen embeddings from \texttt{vit\_tiny\_patch16\_224} on Apple Silicon (MPS) and fit a standardized One-vs-Rest L2 logistic regression classifier. Per-class decision thresholds were calibrated strictly using 5-fold out-of-fold cross-validation on the training split to avoid validation leakage, with a top-1 fallback ensuring at least one predicted label per image. Figure~\ref{fig:samples} shows representative validation examples from our cached subset.
+
+\newpage
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.92\textwidth]{results/sample_grid.png}
+\caption{Representative validation images across all six disease categories from the cached Kaggle Plant Pathology 2021 (FGVC8) subset.}
+\label{fig:samples}
+\end{figure}
+
+\section{Changes to Our Intentions}
+Rather than spanning multiple agricultural tasks and datasets from the start, we narrowed our initial focus to a single Kaggle plant disease benchmark (Plant Pathology 2021, FGVC8) so we have standardized expert labels and an official competition metric as a clear judge. We are keeping our scope flexible so we can refine the exact classical, transformer, and VLM models or add a second task later depending on our findings.
+
+\section{What Might Go Wrong}
+The main challenges we anticipate are class imbalance and multi-label thresholding on harder or rarer categories (as seen with \texttt{powdery\_mildew} and \texttt{complex} in our initial ViT run), ensuring a fair comparison between zero-shot VLMs and supervised baselines under the Kaggle F1 metric, and managing compute or API limits when scaling up. To mitigate these risks, we validated our pipeline on a small prototype first and will prioritize completing one thorough, well-analyzed comparison across our core paradigms before expanding to additional experiments ahead of the December 16 deadline.
+
+\end{document}
